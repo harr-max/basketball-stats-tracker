@@ -1,0 +1,385 @@
+
+
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>Basketball Stats Tracker</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;background:#101827;color:#f8fafc;font-family:Arial,sans-serif}
+
+header{background:#172438;padding:22px;text-align:center;border-bottom:2px solid #e58b32}
+
+h1{margin:0;color:#f5a34b;font-size:25px}
+
+header p{color:#aab8ca;margin-bottom:0}
+
+nav{display:flex;gap:7px;padding:12px;overflow:auto;background:#172438}
+
+nav button{white-space:nowrap}
+
+button{background:#e58b32;color:#101827;border:0;border-radius:7px;padding:11px 15px;font-weight:bold;cursor:pointer}
+
+button.active{background:#fff}
+
+button.secondary{background:#34445b;color:white}
+
+main{max-width:900px;margin:auto;padding:16px}
+
+.panel{background:#1b2a40;padding:18px;border-radius:12px;margin-bottom:16px}
+
+h2{color:#f5a34b;margin-top:0}
+
+input,select{background:#101827;color:white;border:1px solid #52647c;border-radius:6px;padding:11px;width:100%;margin:5px 0 12px}
+
+label{color:#bdc9d9;font-size:13px}
+
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+
+.row>*{flex:1}
+
+.score{font-size:48px;font-weight:bold;text-align:center}
+
+.statgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+
+.stat{background:#263850;padding:14px;border-radius:8px;text-align:center}
+
+.stat strong{display:block;font-size:24px;color:#f5a34b}
+
+.player{display:flex;justify-content:space-between;align-items:center;padding:12px;background:#263850;border-radius:7px;margin:7px 0}
+
+.small{font-size:12px;color:#aab8ca}
+
+.hidden{display:none}
+
+</style>
+
+</head>
+
+<body>
+
+<header>
+
+<h1>🏀 COURTSIDE</h1>
+
+<p>Basketball Statistics Tracker</p>
+
+</header>
+
+<nav>
+
+<button class="active" onclick="show('dashboard',this)">Dashboard</button>
+
+<button onclick="show('roster',this)">Roster</button>
+
+<button onclick="show('game',this)">Live Game</button>
+
+<button onclick="show('stats',this)">Statistics</button>
+
+</nav>
+
+<main>
+
+<section id="dashboard">
+
+<div class="panel">
+
+<h2>Welcome to Courtside</h2>
+
+<p>Track games, manage your roster, and keep up with individual player performances.</p>
+
+<div class="statgrid">
+
+<div class="stat"><strong id="playerCount">0</strong>Players</div>
+
+<div class="stat"><strong id="gameCount">0</strong>Games tracked</div>
+
+</div>
+
+</div>
+
+<div class="panel">
+
+<h2>Getting Started</h2>
+
+<p>1. Add players to your roster.</p>
+
+<p>2. Start a new basketball game.</p>
+
+<p>3. Record points and individual statistics.</p>
+
+<p>4. Review player performance in Statistics.</p>
+
+</div>
+
+</section>
+
+<section id="roster" class="hidden">
+
+<div class="panel">
+
+<h2>Player Roster</h2>
+
+<label>Player name</label>
+
+<input id="playerName" placeholder="Enter player name">
+
+<label>Jersey number</label>
+
+<input id="jersey" type="number" placeholder="Number">
+
+<button onclick="addPlayer()">Add Player</button>
+
+</div>
+
+<div class="panel">
+
+<h2>Team Players</h2>
+
+<div id="players"></div>
+
+</div>
+
+</section>
+
+<section id="game" class="hidden">
+
+<div class="panel">
+
+<h2>Live Game</h2>
+
+<div class="row">
+
+<div><label>Home Team</label><input id="home" value="Home"></div>
+
+<div><label>Away Team</label><input id="away" value="Away"></div>
+
+</div>
+
+<div class="row">
+
+<div class="stat"><div id="homeName">Home</div><div class="score" id="homeScore">0</div></div>
+
+<div class="stat"><div id="awayName">Away</div><div class="score" id="awayScore">0</div></div>
+
+</div>
+
+<div class="row">
+
+<button onclick="score(2,0)">Home +2</button>
+
+<button onclick="score(3,0)">Home +3</button>
+
+<button onclick="score(1,0)">Home +1</button>
+
+</div>
+
+<div class="row">
+
+<button onclick="score(2,1)">Away +2</button>
+
+<button onclick="score(3,1)">Away +3</button>
+
+<button onclick="score(1,1)">Away +1</button>
+
+</div>
+
+<button class="secondary" onclick="undo()">Undo Last Score</button>
+
+<button class="secondary" onclick="newGame()">New Game</button>
+
+<p class="small">Game scoring is tracked separately from individual player statistics.</p>
+
+</div>
+
+</section>
+
+<section id="stats" class="hidden">
+
+<div class="panel">
+
+<h2>Player Statistics</h2>
+
+<div id="statistics"></div>
+
+</div>
+
+</section>
+
+</main>
+
+<script>
+
+let players=JSON.parse(localStorage.getItem('players')||'[]');
+
+let games=JSON.parse(localStorage.getItem('games')||'[]');
+
+let homeScore=0,awayScore=0,history=[];
+
+function save(){
+
+localStorage.setItem('players',JSON.stringify(players));
+
+localStorage.setItem('games',JSON.stringify(games));
+
+render();
+
+}
+
+function show(id,button){
+
+document.querySelectorAll('main section').forEach(s=>s.classList.add('hidden'));
+
+document.getElementById(id).classList.remove('hidden');
+
+document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+
+button.classList.add('active');
+
+render();
+
+}
+
+function addPlayer(){
+
+let name=document.getElementById('playerName').value.trim();
+
+let jersey=document.getElementById('jersey').value;
+
+if(!name)return alert('Enter a player name.');
+
+players.push({id:Date.now(),name,jersey,points:0,rebounds:0,assists:0,steals:0,blocks:0,turnovers:0});
+
+document.getElementById('playerName').value='';
+
+document.getElementById('jersey').value='';
+
+save();
+
+}
+
+function score(points,team){
+
+history.push([homeScore,awayScore]);
+
+if(team===0)homeScore+=points;else awayScore+=points;
+
+updateScore();
+
+}
+
+function undo(){
+
+if(!history.length)return;
+
+[homeScore,awayScore]=history.pop();
+
+updateScore();
+
+}
+
+function updateScore(){
+
+document.getElementById('homeScore').textContent=homeScore;
+
+document.getElementById('awayScore').textContent=awayScore;
+
+}
+
+function newGame(){
+
+if(!confirm('Start a new game? Save the current score first.'))return;
+
+let h=document.getElementById('home').value;
+
+let a=document.getElementById('away').value;
+
+if(homeScore||awayScore)games.push({home:h,away:a,homeScore,awayScore,date:new Date().toLocaleDateString()});
+
+homeScore=0;awayScore=0;history=[];
+
+updateScore();save();
+
+}
+
+function updateStat(id,stat,amount){
+
+let p=players.find(x=>x.id===id);
+
+if(p){p[stat]=Math.max(0,p[stat]+amount);save();}
+
+}
+
+function render(){
+
+document.getElementById('playerCount').textContent=players.length;
+
+document.getElementById('gameCount').textContent=games.length;
+
+document.getElementById('players').innerHTML=players.map(p=>`
+
+<div class="player">
+
+<div><strong>${escapeHTML(p.name)}</strong><div class="small">#${escapeHTML(p.jersey||'—')}</div></div>
+
+<button class="secondary" onclick="removePlayer(${p.id})">Remove</button>
+
+</div>`).join('')||'<p>No players added yet.</p>';
+
+document.getElementById('statistics').innerHTML=players.map(p=>`
+
+<div class="panel">
+
+<h3>${escapeHTML(p.name)} #${escapeHTML(p.jersey||'—')}</h3>
+
+<div class="statgrid">
+
+${['points','rebounds','assists','steals','blocks','turnovers'].map(s=>`
+
+<div class="stat">${s.toUpperCase()}<strong>${p[s]}</strong>
+
+<div class="row">
+
+<button onclick="updateStat(${p.id},'${s}',-1)">−</button>
+
+<button onclick="updateStat(${p.id},'${s}',1)">+</button>
+
+</div></div>`).join('')}
+
+</div></div>`).join('')||'<p>Add players to see statistics.</p>';
+
+document.getElementById('homeName').textContent=document.getElementById('home').value;
+
+document.getElementById('awayName').textContent=document.getElementById('away').value;
+
+}
+
+function removePlayer(id){
+
+if(confirm('Remove this player?')){players=players.filter(p=>p.id!==id);save();}
+
+}
+
+function escapeHTML(value){
+
+return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+}
+
+render();
+
+</script>
+
+</body>
+
+</html>
